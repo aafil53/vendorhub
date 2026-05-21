@@ -31,7 +31,12 @@ interface ActiveRFQ {
   createdAt: string;
   deadline: string | null;
   acceptedVendors: number[];
-  myBid: null;
+  myBid: {
+    id: number;
+    status: 'accepted' | 'declined';
+    price: number;
+    declineReason?: string | null;
+  } | null;
 }
 
 interface DeclineReason {
@@ -91,6 +96,23 @@ function isNewToday(createdAt: string) {
 }
 
 function StatusChip({ rfq }: { rfq: ActiveRFQ }) {
+  // Show bid status if vendor has taken action
+  if (rfq.myBid?.status === 'accepted') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-green-50 text-green-700 ring-1 ring-inset ring-green-200">
+        <ShieldCheck className="w-3 h-3" /> Accepted
+      </span>
+    );
+  }
+  if (rfq.myBid?.status === 'declined') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-red-50 text-red-700 ring-1 ring-inset ring-red-200">
+        Declined
+      </span>
+    );
+  }
+
+  // Show deadline status if no bid yet
   const c = formatDeadlineCountdown(rfq.deadline);
   if (c.status === 'expired') {
     return (
@@ -115,10 +137,10 @@ function StatusChip({ rfq }: { rfq: ActiveRFQ }) {
 
 function KpiCard({ label, value, icon: Icon, tone }: {
   label: string; value: number; icon: any;
-  tone: 'indigo' | 'amber' | 'rose' | 'emerald';
+  tone: 'blue' | 'amber' | 'rose' | 'emerald';
 }) {
   const tones: Record<string, string> = {
-    indigo: 'from-indigo-500/10 to-indigo-500/0 text-indigo-600 ring-indigo-100',
+    blue: 'from-blue-500/10 to-blue-500/0 text-blue-600 ring-blue-100',
     amber:  'from-amber-500/10  to-amber-500/0  text-amber-600  ring-amber-100',
     rose:   'from-rose-500/10   to-rose-500/0   text-rose-600   ring-rose-100',
     emerald:'from-emerald-500/10 to-emerald-500/0 text-emerald-600 ring-emerald-100',
@@ -139,123 +161,123 @@ function KpiCard({ label, value, icon: Icon, tone }: {
   );
 }
 
-function RFQCard({ rfq, onOpenDetail, onDecline }: {
+function RFQTableRow({ rfq, onOpenDetail, onDecline, onAccept, acceptingId }: {
   rfq: ActiveRFQ;
   onOpenDetail: (rfq: ActiveRFQ) => void;
   onDecline: (rfq: ActiveRFQ) => void;
+  onAccept: (rfq: ActiveRFQ) => void;
+  acceptingId: number | null;
 }) {
   const countdown = formatDeadlineCountdown(rfq.deadline);
   const deadlineExpired = countdown.status === 'expired';
   const fresh = isNewToday(rfq.createdAt);
+  const isAccepting = acceptingId === rfq.id;
 
   return (
-    <article
-      className={cn(
-        'group relative flex flex-col rounded-2xl bg-white ring-1 ring-gray-200/80',
-        'hover:ring-indigo-200 hover:shadow-[0_8px_24px_-12px_rgba(79,70,229,0.25)]',
-        'transition-all duration-200',
-      )}
-    >
-      {/* Header */}
-      <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+    <tr className="border-b border-gray-100 hover:bg-gray-50/50 transition-colors">
+      <td className="px-6 py-4">
+        <span className="text-sm font-bold text-blue-600">
+          RFQ-{String(rfq.id).padStart(4, '0')}
+        </span>
+      </td>
+      <td className="px-6 py-4">
+        <span className="text-sm text-gray-700">
+          {new Date(rfq.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+        </span>
+      </td>
+      <td className="px-6 py-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-indigo-600">
-              RFQ-{String(rfq.id).padStart(4, '0')}
+          <h4 className="text-sm font-semibold text-gray-900 truncate">{rfq.equipmentName}</h4>
+          {rfq.equipmentCategory && (
+            <p className="text-xs text-gray-500 truncate">{rfq.equipmentCategory}</p>
+          )}
+        </div>
+      </td>
+      <td className="px-6 py-4">
+        <span className="text-sm text-gray-700">{rfq.clientName}</span>
+      </td>
+      <td className="px-6 py-4">
+        <span className={cn(
+          'text-sm font-medium',
+          deadlineExpired ? 'text-red-700' :
+            countdown.status === 'urgent' ? 'text-amber-700' : 'text-gray-700',
+        )}>
+          {countdown.text}
+        </span>
+      </td>
+      <td className="px-6 py-4">
+        <div className="flex items-center gap-2">
+          {fresh && (
+            <span className="inline-flex items-center px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-blue-100 text-blue-700">
+              New
             </span>
-            <span className="w-1 h-1 rounded-full bg-gray-300" />
-            <span className="text-[11px] font-medium text-gray-500">
-              {new Date(rfq.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
-            </span>
-            {fresh && (
-              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-indigo-50 text-indigo-700">
-                New
-              </span>
-            )}
-          </div>
+          )}
+          <StatusChip rfq={rfq} />
         </div>
-        <StatusChip rfq={rfq} />
-      </header>
-
-      {/* Body */}
-      <div className="px-5 pb-4 flex-1">
-        <h3 className="text-[17px] font-semibold text-gray-900 leading-tight truncate">
-          {rfq.equipmentName}
-        </h3>
-        {rfq.equipmentCategory && (
-          <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-gray-500">
-            <Package className="w-3.5 h-3.5" />
-            {rfq.equipmentCategory}
-          </p>
-        )}
-        {rfq.equipmentSpecs && (
-          <p className="text-sm text-gray-600 mt-3 line-clamp-2 leading-relaxed">{rfq.equipmentSpecs}</p>
-        )}
-      </div>
-
-      {/* Meta */}
-      <div className="mx-5 mb-4 grid grid-cols-2 gap-3 p-3 rounded-xl bg-gray-50/80 ring-1 ring-inset ring-gray-100">
-        <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-1">
-            <Building2 className="w-3 h-3" /> Buyer
-          </p>
-          <p className="text-sm font-semibold text-gray-900 truncate mt-1">{rfq.clientName}</p>
+      </td>
+      <td className="px-6 py-4">
+        <div className="flex items-center gap-2">
+          {!rfq.myBid || rfq.myBid.status === 'declined' ? (
+            // No bid or declined - show Accept/Reject buttons
+            <>
+              <Button
+                onClick={() => onAccept(rfq)}
+                disabled={deadlineExpired || isAccepting}
+                className="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
+              >
+                {isAccepting ? (
+                  <>
+                    <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                    Accepting...
+                  </>
+                ) : (
+                  'Accept'
+                )}
+              </Button>
+              <Button
+                onClick={() => onDecline(rfq)}
+                disabled={deadlineExpired}
+                variant="outline"
+                className="px-3 py-1.5 text-xs font-semibold border-red-200 text-red-600 hover:bg-red-50 rounded-lg"
+              >
+                Reject
+              </Button>
+            </>
+          ) : rfq.myBid.status === 'accepted' ? (
+            // Accepted - show Submit Bid button
+            <Button
+              onClick={() => onOpenDetail(rfq)}
+              disabled={deadlineExpired}
+              className="px-3 py-1.5 text-xs font-semibold bg-green-600 hover:bg-green-700 text-white rounded-lg"
+            >
+              <Zap className="w-3 h-3 mr-1" />
+              Submit Bid
+            </Button>
+          ) : null}
+          <Button
+            onClick={() => onOpenDetail(rfq)}
+            disabled={deadlineExpired}
+            className="px-3 py-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg"
+          >
+            Open RFQ
+          </Button>
         </div>
-        <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-1">
-            <Calendar className="w-3 h-3" /> Deadline
-          </p>
-          <p className={cn(
-            'text-sm font-semibold truncate mt-1',
-            deadlineExpired ? 'text-red-700' :
-              countdown.status === 'urgent' ? 'text-amber-700' : 'text-gray-900',
-          )}>
-            {countdown.text}
-          </p>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <footer className="flex gap-2 px-5 pb-5">
-        <Button
-          onClick={() => onOpenDetail(rfq)}
-          disabled={deadlineExpired}
-          className="flex-1 bg-gray-900 hover:bg-gray-800 text-white font-semibold group/btn"
-        >
-          <Eye className="w-4 h-4" />
-          Open RFQ
-          <ArrowRight className="w-3.5 h-3.5 opacity-0 -ml-1 group-hover/btn:opacity-100 group-hover/btn:ml-0 transition-all" />
-        </Button>
-        <Button
-          onClick={() => onDecline(rfq)}
-          disabled={deadlineExpired}
-          variant="outline"
-          size="icon"
-          className="border-gray-200 hover:bg-gray-50"
-          aria-label="Decline RFQ"
-        >
-          <MoreVertical className="w-4 h-4" />
-        </Button>
-      </footer>
-    </article>
+      </td>
+    </tr>
   );
 }
 
 function RFQCardSkeleton() {
   return (
-    <div className="rounded-2xl bg-white ring-1 ring-gray-200/80 p-5 space-y-4">
-      <div className="flex justify-between">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-5 w-16 rounded-full" />
-      </div>
-      <Skeleton className="h-5 w-3/4" />
-      <Skeleton className="h-3 w-1/3" />
-      <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-gray-50">
-        <Skeleton className="h-8" />
-        <Skeleton className="h-8" />
-      </div>
-      <Skeleton className="h-10 w-full rounded-md" />
-    </div>
+    <tr className="border-b border-gray-100">
+      <td className="px-6 py-4"><Skeleton className="h-4 w-20" /></td>
+      <td className="px-6 py-4"><Skeleton className="h-4 w-16" /></td>
+      <td className="px-6 py-4"><Skeleton className="h-4 w-32" /></td>
+      <td className="px-6 py-4"><Skeleton className="h-4 w-24" /></td>
+      <td className="px-6 py-4"><Skeleton className="h-4 w-20" /></td>
+      <td className="px-6 py-4"><Skeleton className="h-5 w-16 rounded-full" /></td>
+      <td className="px-6 py-4 flex gap-2"><Skeleton className="h-8 w-16" /><Skeleton className="h-8 w-16" /></td>
+    </tr>
   );
 }
 
@@ -273,6 +295,7 @@ export default function RFQInbox() {
   const [declineReasonValue, setDeclineReasonValue] = useState('');
   const [declineCustomReason, setDeclineCustomReason] = useState('');
   const [declineLoading, setDeclineLoading] = useState(false);
+  const [acceptingRFQId, setAcceptingRFQId] = useState<number | null>(null);
 
   // Socket updates
   useEffect(() => {
@@ -329,6 +352,23 @@ export default function RFQInbox() {
     newToday: rfqs.filter(r => isNewToday(r.createdAt)).length,
   };
 
+  // Handle accept
+  const handleAccept = async (rfq: ActiveRFQ) => {
+    setAcceptingRFQId(rfq.id);
+    try {
+      await api.post(`/bids/new/accept`, {
+        rfqId: rfq.id,
+      });
+
+      toast.success(`RFQ accepted successfully`);
+      queryClient.invalidateQueries({ queryKey: ['vendor-rfqs'] });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Failed to accept RFQ');
+    } finally {
+      setAcceptingRFQId(null);
+    }
+  };
+
   // Handle decline
   const handleDecline = async () => {
     if (!declineRFQ) return;
@@ -375,11 +415,11 @@ export default function RFQInbox() {
             backgroundSize: '24px 24px',
           }}
         />
-        <div className="absolute -top-24 -right-24 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-80 h-80 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="relative flex items-start justify-between flex-wrap gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 ring-1 ring-white/15 backdrop-blur">
-              <Sparkles className="w-3 h-3 text-indigo-300" />
+              <Sparkles className="w-3 h-3 text-blue-300" />
               <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-100">RFQ Inbox</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-white mt-3 tracking-tight">
@@ -410,7 +450,7 @@ export default function RFQInbox() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard label="Open RFQs"     value={stats.total}       icon={Inbox}       tone="indigo" />
+        <KpiCard label="Open RFQs"     value={stats.total}       icon={Inbox}       tone="blue" />
         <KpiCard label="Urgent"        value={stats.urgent}      icon={AlertCircle} tone="rose" />
         <KpiCard label="Closing Soon"  value={stats.closingSoon} icon={Calendar}    tone="amber" />
         <KpiCard label="New Today"     value={stats.newToday}    icon={TrendingUp}  tone="emerald" />
@@ -452,10 +492,25 @@ export default function RFQInbox() {
         </div>
       </div>
 
-      {/* RFQ Grid */}
+      {/* RFQ Table */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[...Array(6)].map((_, i) => <RFQCardSkeleton key={i} />)}
+        <div className="rounded-2xl bg-white ring-1 ring-gray-200/80 overflow-hidden">
+          <table className="w-full">
+            <thead className="border-b border-gray-200">
+              <tr className="bg-gray-50">
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">RFQ ID</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">DATE</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">TITLE</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">BUYER</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">DEADLINE</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">STATUS</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...Array(6)].map((_, i) => <RFQCardSkeleton key={i} />)}
+            </tbody>
+          </table>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl bg-white ring-1 ring-gray-200/80 py-20 px-6 text-center">
@@ -472,18 +527,35 @@ export default function RFQInbox() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((rfq) => (
-            <RFQCard
-              key={rfq.id}
-              rfq={rfq}
-              onOpenDetail={setSelectedRFQ}
-              onDecline={(r) => {
-                setDeclineRFQ(r);
-                setShowDeclineModal(true);
-              }}
-            />
-          ))}
+        <div className="rounded-2xl bg-white ring-1 ring-gray-200/80 overflow-hidden">
+          <table className="w-full">
+            <thead className="border-b border-gray-200">
+              <tr className="bg-gray-50">
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">RFQ ID</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">DATE</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">TITLE</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">BUYER</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">DEADLINE</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">STATUS</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((rfq) => (
+                <RFQTableRow
+                  key={rfq.id}
+                  rfq={rfq}
+                  onOpenDetail={setSelectedRFQ}
+                  onDecline={(r) => {
+                    setDeclineRFQ(r);
+                    setShowDeclineModal(true);
+                  }}
+                  onAccept={handleAccept}
+                  acceptingId={acceptingRFQId}
+                />
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -572,7 +644,7 @@ export default function RFQInbox() {
                   Close
                 </Button>
                 <Button
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 font-semibold shadow-sm shadow-indigo-600/20"
+                  className="bg-blue-600 hover:bg-blue-700 text-white gap-2 font-semibold shadow-sm shadow-blue-600/20"
                   onClick={() => {
                 if (selectedRFQ) {
                   setBidModalRFQ({

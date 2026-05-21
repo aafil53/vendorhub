@@ -111,7 +111,7 @@ export default function Orders() {
           { label: "Active Orders",  val: ORDERS.filter(o=>o.status==="active").length,    icon: Package,    border: "border-l-purple-500" },
           { label: "Dispatched",     val: ORDERS.filter(o=>o.status==="dispatched").length, icon: Truck,      border: "border-l-blue-500" },
           { label: "Completed",      val: ORDERS.filter(o=>o.status==="completed").length,  icon: CheckCircle2, border: "border-l-green-500" },
-          { label: "Total Value",    val: `$${(totalValue/1000).toFixed(0)}K`,              icon: ShoppingCart, border: "border-l-indigo-500" },
+          { label: "Total Value",    val: `$${(totalValue/1000).toFixed(0)}K`,              icon: ShoppingCart, border: "border-l-blue-500" },
         ].map(({ label, val, icon: Icon, border }) => (
           <Card key={label} className={`border-l-4 ${border} shadow-none`}>
             <CardContent className="p-4 flex items-center gap-3">
@@ -134,7 +134,7 @@ export default function Orders() {
           <input
             type="text" placeholder="Search orders…" value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
         <Select value={filter} onValueChange={setFilter}>
@@ -157,12 +157,12 @@ export default function Orders() {
           const sc = STATUS_CFG[order.status];
           const ic = INVOICE_CFG[order.invoiceStatus];
           return (
-            <Card key={order.id} className="shadow-none border hover:border-indigo-200 transition-colors cursor-pointer" onClick={() => setSelected(order)}>
+            <Card key={order.id} className="shadow-none border hover:border-blue-200 transition-colors cursor-pointer" onClick={() => setSelected(order)}>
               <CardContent className="p-5">
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-sm font-bold text-indigo-600">{order.id}</span>
+                      <span className="text-sm font-bold text-blue-600">{order.id}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full border font-semibold ${sc.color}`}>
                         <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 ${sc.dot}`} />
                         {sc.label}
@@ -183,7 +183,7 @@ export default function Orders() {
                   <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${
-                        order.progress === 100 ? "bg-green-500" : "bg-indigo-500"
+                        order.progress === 100 ? "bg-green-500" : "bg-blue-500"
                       }`}
                       style={{ width: `${order.progress}%` }}
                     />

@@ -36,7 +36,7 @@ export function VendorSidebar() {
     <aside className="fixed left-0 top-0 h-screen w-56 bg-white border-r border-gray-200 flex flex-col z-40 shadow-sm">
       {/* Brand */}
       <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-100">
-        <div className="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center flex-shrink-0">
+        <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center flex-shrink-0">
           <span className="text-white font-bold text-sm">VH</span>
         </div>
         <div>
@@ -55,7 +55,7 @@ export function VendorSidebar() {
               cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
                 isActive
-                  ? "bg-indigo-50 text-indigo-700"
+                  ? "bg-blue-50 text-blue-700"
                   : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
               )
             }
@@ -65,17 +65,17 @@ export function VendorSidebar() {
                 <Icon
                   className={cn(
                     "w-4 h-4 flex-shrink-0 transition-colors",
-                    isActive ? "text-indigo-600" : "text-gray-400 group-hover:text-gray-600"
+                    isActive ? "text-blue-600" : "text-gray-400 group-hover:text-gray-600"
                   )}
                 />
                 <span className="flex-1">{label}</span>
                 {badge !== undefined && (
-                  <span className="ml-auto bg-indigo-600 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center">
+                  <span className="ml-auto bg-blue-600 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center">
                     {badge}
                   </span>
                 )}
                 {isActive && !badge && (
-                  <ChevronRight className="w-3 h-3 text-indigo-400 ml-auto" />
+                  <ChevronRight className="w-3 h-3 text-blue-400 ml-auto" />
                 )}
               </>
             )}

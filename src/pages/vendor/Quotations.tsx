@@ -108,7 +108,7 @@ export default function Quotations() {
     : "—";
 
   const stats = [
-    { label: "Total Bids",  val: counts.all,        icon: FileText,     border: "border-l-indigo-500", iconBg: "bg-indigo-50",  iconColor: "text-indigo-600" },
+    { label: "Total Bids",  val: counts.all,        icon: FileText,     border: "border-l-blue-500", iconBg: "bg-blue-50",  iconColor: "text-blue-600" },
     { label: "Submitted",   val: counts.submitted,  icon: Send,         border: "border-l-blue-500",   iconBg: "bg-blue-50",   iconColor: "text-blue-600" },
     { label: "Won",         val: counts.won,        icon: CheckCircle2, border: "border-l-green-500",  iconBg: "bg-green-50",  iconColor: "text-green-600" },
     { label: "Lost",        val: counts.lost,       icon: XCircle,      border: "border-l-red-500",    iconBg: "bg-red-50",    iconColor: "text-red-600" },
@@ -213,7 +213,7 @@ export default function Quotations() {
               className={cn(
                 "px-4 py-1.5 rounded-full text-xs font-semibold border transition-all inline-flex items-center gap-1.5 whitespace-nowrap",
                 active
-                  ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-sm"
                   : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
               )}
             >

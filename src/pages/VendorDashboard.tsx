@@ -270,7 +270,7 @@ export default function VendorDashboard() {
       label: 'Active Bids',
       value: pendingBids,
       footnote: 'Sent to clients',
-      accent: '#7C3AED',
+      accent: '#3B82F6',
       icon: Send,
       badge: pendingBids > 0 ? { text: 'Pending', type: 'info' } : undefined,
     },
@@ -595,7 +595,7 @@ export default function VendorDashboard() {
               {[
                 { label: 'Total Orders', value: profile?.ordersCount || 0, icon: ClipboardList, accent: '#2563EB' },
                 { label: 'Vendor Rating', value: `${profile?.rating || 0}⭐`, icon: Award, accent: '#D97706' },
-                { label: 'Categories', value: profile?.categories?.length || 0, icon: FileText, accent: '#7C3AED' },
+                { label: 'Categories', value: profile?.categories?.length || 0, icon: FileText, accent: '#3B82F6' },
               ].map(s => (
                 <div key={s.label} className="flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50/70 transition-colors cursor-default">
                   <div
@@ -620,7 +620,7 @@ export default function VendorDashboard() {
         {[
           { label: 'Avg. Response Time', value: '1.8d', sub: 'Days to first bid', accent: '#2563EB', icon: Clock },
           { label: 'Total Earned',       value: `$${totalEarned >= 1000 ? (totalEarned / 1000).toFixed(1) + 'K' : totalEarned.toLocaleString()}`, sub: 'From accepted bids',     accent: '#16A34A', icon: DollarSign },
-          { label: 'Pending Invoices',   value: `$${pendingInvoices >= 1000 ? (pendingInvoices / 1000).toFixed(1) + 'K' : pendingInvoices.toLocaleString()}`,    sub: 'Completed orders',       accent: '#7C3AED', icon: BarChart3 },
+          { label: 'Pending Invoices',   value: `$${pendingInvoices >= 1000 ? (pendingInvoices / 1000).toFixed(1) + 'K' : pendingInvoices.toLocaleString()}`,    sub: 'Completed orders',       accent: '#3B82F6', icon: BarChart3 },
         ].map(s => (
           <div key={s.label} className="bg-white rounded-xl border border-border shadow-xs p-5 flex items-center gap-4 hover:shadow-sm hover:-translate-y-px transition-all duration-150 cursor-default">
             <div

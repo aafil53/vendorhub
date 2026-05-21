@@ -172,7 +172,7 @@ export default function CompanyProfile() {
       </Button>
       <Button
         size="sm"
-        className="h-7 px-2 text-xs bg-indigo-600 hover:bg-indigo-700"
+        className="h-7 px-2 text-xs bg-blue-600 hover:bg-blue-700"
         onClick={saveEdit}
         disabled={updateMutation.isPending}
       >
@@ -200,7 +200,7 @@ export default function CompanyProfile() {
         <CardContent className="p-6">
           <div className="flex items-start gap-5">
             <div className="relative">
-              <div className="w-20 h-20 rounded-2xl bg-indigo-600 flex items-center justify-center flex-shrink-0">
+              <div className="w-20 h-20 rounded-2xl bg-blue-600 flex items-center justify-center flex-shrink-0">
                 <span className="text-white text-2xl font-bold">{initials}</span>
               </div>
               <button className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white border border-gray-200 flex items-center justify-center shadow-sm hover:bg-gray-50">

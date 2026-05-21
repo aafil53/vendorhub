@@ -72,7 +72,7 @@ const CAT_COLORS: Record<string, string> = {
   "Certifications":"bg-blue-50 text-blue-700",
   "Insurance":     "bg-cyan-50 text-cyan-700",
   "Safety":        "bg-orange-50 text-orange-700",
-  "Contracts":     "bg-indigo-50 text-indigo-700",
+  "Contracts":     "bg-blue-50 text-blue-700",
   "Financial":     "bg-green-50 text-green-700",
 };
 
@@ -101,7 +101,7 @@ export default function Documents() {
           <h1 className="text-2xl font-bold text-gray-900">Documents</h1>
           <p className="text-sm text-gray-500 mt-0.5">Manage compliance files, certifications, and contracts</p>
         </div>
-        <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2" onClick={() => setUploadOpen(true)}>
+        <Button className="bg-blue-600 hover:bg-blue-700 gap-2" onClick={() => setUploadOpen(true)}>
           <Plus className="w-4 h-4" /> Upload Document
         </Button>
       </div>
@@ -160,7 +160,7 @@ export default function Documents() {
           <input
             type="text" placeholder="Search documents…" value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
         <Select value={filterCat} onValueChange={setFilterCat}>
@@ -188,7 +188,7 @@ export default function Documents() {
           const sc = STATUS_CFG[doc.status];
           const StatusIcon = sc.icon;
           return (
-            <Card key={doc.id} className="shadow-none hover:border-indigo-200 transition-colors">
+            <Card key={doc.id} className="shadow-none hover:border-blue-200 transition-colors">
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
                   {/* File icon */}

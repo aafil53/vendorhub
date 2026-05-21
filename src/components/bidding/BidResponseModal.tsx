@@ -53,7 +53,7 @@ function CompletenessChecklist({ bidData }: CompletenessChecklistProps) {
         <h4 className="text-sm font-bold text-gray-900 mb-2">Bid Response Checklist</h4>
         <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
           <div
-            className="bg-indigo-600 h-full transition-all duration-300"
+            className="bg-blue-600 h-full transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -240,9 +240,9 @@ export function BidResponseModal({
         {step === 'accept' && (
           <div className="flex flex-col max-h-[92vh]">
             {/* Premium header banner */}
-            <div className="relative px-6 pt-6 pb-5 bg-gradient-to-br from-indigo-50 via-white to-white border-b border-gray-100">
+            <div className="relative px-6 pt-6 pb-5 bg-gradient-to-br from-blue-50 via-white to-white border-b border-gray-100">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold tracking-wider uppercase">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold tracking-wider uppercase">
                   <Sparkles className="w-3 h-3" /> Invitation
                 </span>
                 <span className="text-[11px] font-bold tracking-wider text-gray-500">
@@ -343,16 +343,16 @@ export function BidResponseModal({
               <div className="md:col-span-2 space-y-4">
 
                 {/* RFQ recap */}
-                <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-lg space-y-1.5">
-                  <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wide">RFQ Details</p>
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg space-y-1.5">
+                  <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide">RFQ Details</p>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <p className="text-xs text-indigo-600 font-medium">Buyer</p>
+                      <p className="text-xs text-blue-600 font-medium">Buyer</p>
                       <p className="font-semibold text-gray-900">{rfq.clientName}</p>
                     </div>
                     {formattedDeadline && (
                       <div>
-                        <p className="text-xs text-indigo-600 font-medium">Deadline</p>
+                        <p className="text-xs text-blue-600 font-medium">Deadline</p>
                         <p className="font-semibold text-gray-900">{formattedDeadline}</p>
                       </div>
                     )}
@@ -405,7 +405,7 @@ export function BidResponseModal({
                     Certification Document
                   </Label>
                   <div
-                    className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-indigo-500 transition-colors cursor-pointer"
+                    className="mt-1.5 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition-colors cursor-pointer"
                     onClick={() => document.getElementById('cert-input')?.click()}
                   >
                     <Upload className="w-6 h-6 text-gray-400 mx-auto mb-2" />
@@ -439,7 +439,7 @@ export function BidResponseModal({
                     onChange={(e) =>
                       setBidData(prev => ({ ...prev, termsConfirmed: e.target.checked }))
                     }
-                    className="mt-0.5 w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                    className="mt-0.5 w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
                   <label htmlFor="terms" className="text-sm text-gray-700">
                     I confirm this bid is valid for{' '}
@@ -471,7 +471,7 @@ export function BidResponseModal({
               <Button
                 onClick={handleSubmit}
                 disabled={!isComplete || submitting || saving}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
               >
                 {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Submit Bid to Buyer

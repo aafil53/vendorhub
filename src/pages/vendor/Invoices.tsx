@@ -78,7 +78,7 @@ export default function Invoices() {
           <h1 className="text-2xl font-bold text-gray-900">Invoices</h1>
           <p className="text-sm text-gray-500 mt-0.5">Create, submit, and track all invoice payments</p>
         </div>
-        <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2" onClick={() => setCreateOpen(true)}>
+        <Button className="bg-blue-600 hover:bg-blue-700 gap-2" onClick={() => setCreateOpen(true)}>
           <Plus className="w-4 h-4" /> Create Invoice
         </Button>
       </div>
@@ -122,7 +122,7 @@ export default function Invoices() {
           <input
             type="text" placeholder="Search invoices…" value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
         <Select value={filter} onValueChange={setFilter}>
@@ -157,7 +157,7 @@ export default function Invoices() {
                   return (
                     <tr key={inv.id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-5 py-3.5">
-                        <span className="text-sm font-bold text-indigo-600">{inv.id}</span>
+                        <span className="text-sm font-bold text-blue-600">{inv.id}</span>
                       </td>
                       <td className="px-5 py-3.5">
                         <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md font-medium">{inv.poId}</span>

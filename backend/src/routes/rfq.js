@@ -209,13 +209,22 @@ router.get('/vendor-rfqs', authMiddleware, requireRole(['vendor']), async (req, 
     for (const r of myRfqs) {
       // Drop expired RFQs — they belong to Quotation history
       if (r.deadline && new Date(r.deadline) < now) continue;
-      // Drop RFQs the vendor has already bid on — they belong to Quotation history
-      const alreadyBid = await Bid.findOne({ where: { rfqId: r.id, vendorId } });
-      if (alreadyBid) continue;
-      activeRfqs.push(r);
+      
+      // Check if vendor has a bid on this RFQ
+      const vendorBid = await Bid.findOne({ where: { rfqId: r.id, vendorId } });
+      
+      // Only include in active if:
+      // - No bid yet, OR
+      // - Bid status is 'accepted' (vendor accepted the invitation), OR
+      // - Bid status is 'declined' (vendor declined but might reconsider)
+      if (vendorBid && vendorBid.status !== 'accepted' && vendorBid.status !== 'declined') {
+        continue; // Skip submitted/draft bids - they go to Quotations
+      }
+      
+      activeRfqs.push({ rfq: r, bid: vendorBid });
     }
 
-    const result = await Promise.all(activeRfqs.map(async r => {
+    const result = await Promise.all(activeRfqs.map(async ({ rfq: r, bid: vendorBid }) => {
       const equipment   = await Equipment.findByPk(r.equipmentId);
       const client      = await User.findByPk(r.clientId, { attributes: ['name', 'email'] });
 
@@ -237,7 +246,12 @@ router.get('/vendor-rfqs', authMiddleware, requireRole(['vendor']), async (req, 
         createdAt: r.createdAt,
         deadline: r.deadline,
         acceptedVendors: parsedAcceptedVendors,
-        myBid: null,
+        myBid: vendorBid ? {
+          id: vendorBid.id,
+          status: vendorBid.status,
+          price: vendorBid.price,
+          declineReason: vendorBid.declineReason
+        } : null,
       };
     }));
 

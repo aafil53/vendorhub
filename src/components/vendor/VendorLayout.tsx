@@ -20,7 +20,7 @@ export function VendorLayout() {
             <input
               type="text"
               placeholder="Search equipment, vendor…"
-              className="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
 
@@ -39,7 +39,7 @@ export function VendorLayout() {
 
             {/* User avatar */}
             <div className="flex items-center gap-2.5 pl-3 border-l border-gray-200">
-              <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center">
                 <span className="text-white text-xs font-semibold">
                   {user?.name?.charAt(0)?.toUpperCase() ?? "V"}
                 </span>
