@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react';
 import {
-  Search, Filter, FileText, Eye, MoreVertical, Clock, AlertCircle,
-  Loader2, RefreshCw, Zap, ChevronRight,
+  Search, FileText, Eye, MoreVertical, AlertCircle, Loader2, RefreshCw,
+  Zap, Calendar, Building2, Package, ArrowRight, ShieldCheck, Mail,
+  Sparkles, TrendingUp, Inbox,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useSocket } from '@/hooks/useSocket';
@@ -83,98 +84,178 @@ function formatDeadlineCountdown(deadline: string | null): { text: string; statu
   };
 }
 
-function RFQCard({ rfq, onOpenDetail, onDecline }: { 
+function isNewToday(createdAt: string) {
+  const created = new Date(createdAt);
+  const now = new Date();
+  return created.toDateString() === now.toDateString();
+}
+
+function StatusChip({ rfq }: { rfq: ActiveRFQ }) {
+  const c = formatDeadlineCountdown(rfq.deadline);
+  if (c.status === 'expired') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-red-50 text-red-700 ring-1 ring-inset ring-red-200">
+        Expired
+      </span>
+    );
+  }
+  if (c.status === 'urgent') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200">
+        <AlertCircle className="w-3 h-3" /> Closing Soon
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200">
+      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Active
+    </span>
+  );
+}
+
+function KpiCard({ label, value, icon: Icon, tone }: {
+  label: string; value: number; icon: any;
+  tone: 'indigo' | 'amber' | 'rose' | 'emerald';
+}) {
+  const tones: Record<string, string> = {
+    indigo: 'from-indigo-500/10 to-indigo-500/0 text-indigo-600 ring-indigo-100',
+    amber:  'from-amber-500/10  to-amber-500/0  text-amber-600  ring-amber-100',
+    rose:   'from-rose-500/10   to-rose-500/0   text-rose-600   ring-rose-100',
+    emerald:'from-emerald-500/10 to-emerald-500/0 text-emerald-600 ring-emerald-100',
+  };
+  return (
+    <div className="group relative overflow-hidden rounded-2xl bg-white ring-1 ring-gray-200/80 p-5 hover:ring-gray-300 transition-all">
+      <div className={cn('absolute inset-0 bg-gradient-to-br opacity-60', tones[tone].split(' ').slice(0,2).join(' '))} />
+      <div className="relative flex items-start justify-between">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">{label}</p>
+          <p className="text-3xl font-bold text-gray-900 mt-2 tabular-nums">{value}</p>
+        </div>
+        <div className={cn('w-9 h-9 rounded-xl bg-white ring-1 flex items-center justify-center', tones[tone].split(' ').slice(2).join(' '))}>
+          <Icon className="w-4.5 h-4.5" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RFQCard({ rfq, onOpenDetail, onDecline }: {
   rfq: ActiveRFQ;
   onOpenDetail: (rfq: ActiveRFQ) => void;
   onDecline: (rfq: ActiveRFQ) => void;
 }) {
   const countdown = formatDeadlineCountdown(rfq.deadline);
   const deadlineExpired = countdown.status === 'expired';
+  const fresh = isNewToday(rfq.createdAt);
 
   return (
-    <Card className="overflow-hidden hover:shadow-md transition-shadow border border-gray-200">
-      <CardContent className="p-5 space-y-4">
-        {/* Header: Equipment + Status */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide">
+    <article
+      className={cn(
+        'group relative flex flex-col rounded-2xl bg-white ring-1 ring-gray-200/80',
+        'hover:ring-indigo-200 hover:shadow-[0_8px_24px_-12px_rgba(79,70,229,0.25)]',
+        'transition-all duration-200',
+      )}
+    >
+      {/* Header */}
+      <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold tracking-wider text-indigo-600">
               RFQ-{String(rfq.id).padStart(4, '0')}
-            </p>
-            <h3 className="text-lg font-bold text-gray-900 mt-1 truncate">
-              {rfq.equipmentName}
-            </h3>
-            {rfq.equipmentCategory && (
-              <p className="text-xs text-gray-500 mt-0.5">{rfq.equipmentCategory}</p>
+            </span>
+            <span className="w-1 h-1 rounded-full bg-gray-300" />
+            <span className="text-[11px] font-medium text-gray-500">
+              {new Date(rfq.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+            </span>
+            {fresh && (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-indigo-50 text-indigo-700">
+                New
+              </span>
             )}
           </div>
-          {deadlineExpired ? (
-            <div className="px-3 py-1 bg-red-50 rounded-full">
-              <span className="text-xs font-bold text-red-700">Expired</span>
-            </div>
-          ) : countdown.status === 'urgent' ? (
-            <div className="px-3 py-1 bg-amber-50 rounded-full flex items-center gap-1.5">
-              <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-              <span className="text-xs font-bold text-amber-700">Urgent</span>
-            </div>
-          ) : (
-            <div className="px-3 py-1 bg-blue-50 rounded-full">
-              <span className="text-xs font-bold text-blue-700">Active</span>
-            </div>
-          )}
         </div>
+        <StatusChip rfq={rfq} />
+      </header>
 
-        {/* Specs (if available) */}
-        {rfq.equipmentSpecs && (
-          <p className="text-sm text-gray-600 line-clamp-2">{rfq.equipmentSpecs}</p>
+      {/* Body */}
+      <div className="px-5 pb-4 flex-1">
+        <h3 className="text-[17px] font-semibold text-gray-900 leading-tight truncate">
+          {rfq.equipmentName}
+        </h3>
+        {rfq.equipmentCategory && (
+          <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-gray-500">
+            <Package className="w-3.5 h-3.5" />
+            {rfq.equipmentCategory}
+          </p>
         )}
+        {rfq.equipmentSpecs && (
+          <p className="text-sm text-gray-600 mt-3 line-clamp-2 leading-relaxed">{rfq.equipmentSpecs}</p>
+        )}
+      </div>
 
-        {/* Buyer & Deadline */}
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Buyer</p>
-            <p className="font-semibold text-gray-900 truncate">{rfq.clientName}</p>
-            {rfq.clientEmail && (
-              <p className="text-xs text-gray-500 truncate mt-0.5">{rfq.clientEmail}</p>
-            )}
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-0.5">Deadline</p>
-            <p className={cn(
-              'font-semibold',
-              deadlineExpired ? 'text-red-700' : countdown.status === 'urgent' ? 'text-amber-700' : 'text-gray-900'
-            )}>
-              {countdown.text}
-            </p>
-            {rfq.deadline && (
-              <p className="text-xs text-gray-500 mt-0.5">
-                {new Date(rfq.deadline).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-              </p>
-            )}
-          </div>
+      {/* Meta */}
+      <div className="mx-5 mb-4 grid grid-cols-2 gap-3 p-3 rounded-xl bg-gray-50/80 ring-1 ring-inset ring-gray-100">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-1">
+            <Building2 className="w-3 h-3" /> Buyer
+          </p>
+          <p className="text-sm font-semibold text-gray-900 truncate mt-1">{rfq.clientName}</p>
         </div>
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-1">
+            <Calendar className="w-3 h-3" /> Deadline
+          </p>
+          <p className={cn(
+            'text-sm font-semibold truncate mt-1',
+            deadlineExpired ? 'text-red-700' :
+              countdown.status === 'urgent' ? 'text-amber-700' : 'text-gray-900',
+          )}>
+            {countdown.text}
+          </p>
+        </div>
+      </div>
 
-        {/* Actions */}
-        <div className="flex gap-2 pt-2">
-          <Button
-            onClick={() => onOpenDetail(rfq)}
-            disabled={deadlineExpired}
-            className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
-          >
-            <Eye className="w-4 h-4 mr-1.5" />
-            Open RFQ
-          </Button>
-          <Button
-            onClick={() => onDecline(rfq)}
-            disabled={deadlineExpired}
-            variant="outline"
-            className="px-3"
-            title="Decline this RFQ"
-          >
-            <MoreVertical className="w-4 h-4" />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      {/* Footer */}
+      <footer className="flex gap-2 px-5 pb-5">
+        <Button
+          onClick={() => onOpenDetail(rfq)}
+          disabled={deadlineExpired}
+          className="flex-1 bg-gray-900 hover:bg-gray-800 text-white font-semibold group/btn"
+        >
+          <Eye className="w-4 h-4" />
+          Open RFQ
+          <ArrowRight className="w-3.5 h-3.5 opacity-0 -ml-1 group-hover/btn:opacity-100 group-hover/btn:ml-0 transition-all" />
+        </Button>
+        <Button
+          onClick={() => onDecline(rfq)}
+          disabled={deadlineExpired}
+          variant="outline"
+          size="icon"
+          className="border-gray-200 hover:bg-gray-50"
+          aria-label="Decline RFQ"
+        >
+          <MoreVertical className="w-4 h-4" />
+        </Button>
+      </footer>
+    </article>
+  );
+}
+
+function RFQCardSkeleton() {
+  return (
+    <div className="rounded-2xl bg-white ring-1 ring-gray-200/80 p-5 space-y-4">
+      <div className="flex justify-between">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-5 w-16 rounded-full" />
+      </div>
+      <Skeleton className="h-5 w-3/4" />
+      <Skeleton className="h-3 w-1/3" />
+      <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-gray-50">
+        <Skeleton className="h-8" />
+        <Skeleton className="h-8" />
+      </div>
+      <Skeleton className="h-10 w-full rounded-md" />
+    </div>
   );
 }
 
@@ -240,6 +321,12 @@ export default function RFQInbox() {
     total: rfqs.length,
     urgent: rfqs.filter(r => formatDeadlineCountdown(r.deadline).status === 'urgent').length,
     active: rfqs.filter(r => formatDeadlineCountdown(r.deadline).status === 'normal').length,
+    closingSoon: rfqs.filter(r => {
+      if (!r.deadline) return false;
+      const diff = new Date(r.deadline).getTime() - Date.now();
+      return diff > 0 && diff <= 3 * 86400000;
+    }).length,
+    newToday: rfqs.filter(r => isNewToday(r.createdAt)).length,
   };
 
   // Handle decline
@@ -277,97 +364,113 @@ export default function RFQInbox() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-            <Zap className="w-7 h-7 text-indigo-600" />
-            Active RFQs
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">Open RFQ invitations ready for bidding</p>
+    <div className="space-y-6 max-w-[1400px] mx-auto">
+      {/* Premium Header */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900 via-gray-900 to-indigo-950 p-6 sm:p-8 ring-1 ring-gray-900/5">
+        <div
+          className="absolute inset-0 opacity-[0.15] pointer-events-none"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.6) 1px, transparent 0)',
+            backgroundSize: '24px 24px',
+          }}
+        />
+        <div className="absolute -top-24 -right-24 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative flex items-start justify-between flex-wrap gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 ring-1 ring-white/15 backdrop-blur">
+              <Sparkles className="w-3 h-3 text-indigo-300" />
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-100">RFQ Inbox</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mt-3 tracking-tight">
+              Active Opportunities
+            </h1>
+            <p className="text-sm text-gray-300 mt-1.5 max-w-xl">
+              Open RFQ invitations from verified buyers. Respond fast to win more contracts.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 ring-1 ring-white/15 backdrop-blur">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+              <span className="text-xs font-medium text-white">Verified Buyers</span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white backdrop-blur"
+              onClick={() => queryClient.invalidateQueries({ queryKey: ['vendor-rfqs'] })}
+              disabled={isRefetching}
+            >
+              <RefreshCw className={cn('w-3.5 h-3.5', isRefetching && 'animate-spin')} />
+              Refresh
+            </Button>
+          </div>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5"
-          onClick={() => queryClient.invalidateQueries({ queryKey: ['vendor-rfqs'] })}
-          disabled={isRefetching}
-        >
-          <RefreshCw className={cn('w-4 h-4', isRefetching && 'animate-spin')} />
-          Refresh
-        </Button>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-3 sm:grid-cols-3 gap-3">
-        <Card className="border-l-4 border-l-indigo-500 shadow-none">
-          <CardContent className="p-4">
-            <p className="text-xs text-gray-500 font-semibold uppercase tracking-wide">Total Active</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">{stats.total}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-l-4 border-l-amber-500 shadow-none">
-          <CardContent className="p-4">
-            <p className="text-xs text-gray-500 font-semibold uppercase tracking-wide">Urgent</p>
-            <p className="text-2xl font-bold text-amber-600 mt-1">{stats.urgent}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-l-4 border-l-green-500 shadow-none">
-          <CardContent className="p-4">
-            <p className="text-xs text-gray-500 font-semibold uppercase tracking-wide">Active</p>
-            <p className="text-2xl font-bold text-green-600 mt-1">{stats.active}</p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <KpiCard label="Open RFQs"     value={stats.total}       icon={Inbox}       tone="indigo" />
+        <KpiCard label="Urgent"        value={stats.urgent}      icon={AlertCircle} tone="rose" />
+        <KpiCard label="Closing Soon"  value={stats.closingSoon} icon={Calendar}    tone="amber" />
+        <KpiCard label="New Today"     value={stats.newToday}    icon={TrendingUp}  tone="emerald" />
       </div>
 
       {/* Filters & Search */}
-      <Card className="shadow-none border border-gray-200">
-        <CardContent className="p-4 flex flex-wrap gap-3 items-center">
-          <div className="relative flex-1 min-w-[250px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search RFQ ID, equipment, buyer…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
-            />
-          </div>
-          <Select value={filterDeadline} onValueChange={setFilterDeadline}>
-            <SelectTrigger className="w-44 text-sm">
-              <Filter className="w-3.5 h-3.5 mr-1.5 text-gray-400" />
-              <SelectValue placeholder="Deadline" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All RFQs</SelectItem>
-              <SelectItem value="urgent">Urgent (≤2 days)</SelectItem>
-              <SelectItem value="week">This Week</SelectItem>
-              <SelectItem value="today">Today</SelectItem>
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
+      <div className="rounded-2xl bg-white ring-1 ring-gray-200/80 p-3 sm:p-4 flex flex-wrap gap-3 items-center">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search RFQ ID, equipment, or buyer…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search RFQs"
+            className="w-full pl-10 pr-4 h-10 text-sm bg-gray-50 border border-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:border-transparent transition"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { v: 'all',    label: 'All' },
+            { v: 'urgent', label: 'Urgent' },
+            { v: 'week',   label: 'This Week' },
+            { v: 'today',  label: 'Today' },
+          ].map(opt => (
+            <button
+              key={opt.v}
+              onClick={() => setFilterDeadline(opt.v)}
+              className={cn(
+                'px-3 h-9 text-xs font-semibold rounded-full ring-1 transition',
+                filterDeadline === opt.v
+                  ? 'bg-gray-900 text-white ring-gray-900'
+                  : 'bg-white text-gray-700 ring-gray-200 hover:ring-gray-300 hover:bg-gray-50',
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* RFQ Grid */}
       {isLoading ? (
-        <div className="flex h-64 items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[...Array(6)].map((_, i) => <RFQCardSkeleton key={i} />)}
         </div>
       ) : filtered.length === 0 ? (
-        <Card className="shadow-none border border-gray-200">
-          <CardContent className="py-16 px-6 text-center">
-            <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-700 mb-1">
-              {rfqs.length === 0 ? 'No active RFQs yet' : 'No RFQs match your filters'}
-            </h3>
-            <p className="text-sm text-gray-500">
-              {rfqs.length === 0
-                ? 'Check back later for new RFQ invitations'
-                : 'Try adjusting your search or filters'}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="rounded-2xl bg-white ring-1 ring-gray-200/80 py-20 px-6 text-center">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-50 to-indigo-100 flex items-center justify-center mb-5">
+            <FileText className="w-7 h-7 text-indigo-500" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1.5">
+            {rfqs.length === 0 ? 'No active RFQs yet' : 'No RFQs match your filters'}
+          </h3>
+          <p className="text-sm text-gray-500 max-w-sm mx-auto">
+            {rfqs.length === 0
+              ? "We'll notify you the moment a buyer sends a matching invitation."
+              : 'Try adjusting your search or selecting a different filter.'}
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((rfq) => (
@@ -386,76 +489,91 @@ export default function RFQInbox() {
 
       {/* RFQ Detail Dialog */}
       <Dialog open={!!selectedRFQ} onOpenChange={(open) => !open && setSelectedRFQ(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              RFQ-{selectedRFQ && String(selectedRFQ.id).padStart(4, '0')}
-            </DialogTitle>
-          </DialogHeader>
-
+        <DialogContent className="sm:max-w-xl p-0 overflow-hidden gap-0">
           {selectedRFQ && (
-            <div className="space-y-5">
-              {/* Equipment Details */}
-              <div>
-                <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Equipment</h4>
-                <p className="text-lg font-bold text-gray-900">{selectedRFQ.equipmentName}</p>
+            <>
+              {/* Top banner */}
+              <div className="relative px-6 pt-6 pb-5 bg-gradient-to-br from-indigo-50 via-white to-white border-b border-gray-100">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold tracking-wider text-indigo-600">
+                      RFQ-{String(selectedRFQ.id).padStart(4, '0')}
+                    </span>
+                    <span className="w-1 h-1 rounded-full bg-gray-300" />
+                    <span className="text-[11px] font-medium text-gray-500">
+                      Posted {new Date(selectedRFQ.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </span>
+                  </div>
+                  <StatusChip rfq={selectedRFQ} />
+                </div>
+                <DialogHeader className="mt-3">
+                  <DialogTitle className="text-2xl font-bold tracking-tight text-gray-900">
+                    {selectedRFQ.equipmentName}
+                  </DialogTitle>
+                </DialogHeader>
                 {selectedRFQ.equipmentCategory && (
-                  <p className="text-sm text-gray-600 mt-1">Category: {selectedRFQ.equipmentCategory}</p>
-                )}
-                {selectedRFQ.equipmentSpecs && (
-                  <p className="text-sm text-gray-600 mt-2">{selectedRFQ.equipmentSpecs}</p>
-                )}
-              </div>
-
-              {/* Client Details */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Buyer</h4>
-                  <p className="font-semibold text-gray-900">{selectedRFQ.clientName}</p>
-                  {selectedRFQ.clientEmail && (
-                    <p className="text-xs text-gray-500 mt-1">{selectedRFQ.clientEmail}</p>
-                  )}
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Deadline</h4>
-                  <p className="font-semibold text-gray-900">
-                    {formatDeadlineCountdown(selectedRFQ.deadline).text}
+                  <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-gray-500">
+                    <Package className="w-3.5 h-3.5" />
+                    {selectedRFQ.equipmentCategory}
                   </p>
-                  {selectedRFQ.deadline && (
-                    <p className="text-xs text-gray-500 mt-1">
-                      {new Date(selectedRFQ.deadline).toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                )}
+              </div>
+
+              <div className="px-6 py-5 space-y-4 max-h-[55vh] overflow-y-auto">
+                {selectedRFQ.equipmentSpecs && (
+                  <section className="rounded-xl ring-1 ring-gray-200/80 p-4">
+                    <h4 className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+                      Specifications
+                    </h4>
+                    <p className="text-sm text-gray-700 leading-relaxed">{selectedRFQ.equipmentSpecs}</p>
+                  </section>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <section className="rounded-xl ring-1 ring-gray-200/80 p-4">
+                    <h4 className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1">
+                      <Building2 className="w-3 h-3" /> Buyer
+                    </h4>
+                    <p className="text-sm font-semibold text-gray-900">{selectedRFQ.clientName}</p>
+                    {selectedRFQ.clientEmail && (
+                      <p className="text-xs text-gray-500 mt-1 flex items-center gap-1 truncate">
+                        <Mail className="w-3 h-3" /> {selectedRFQ.clientEmail}
+                      </p>
+                    )}
+                  </section>
+                  <section className="rounded-xl ring-1 ring-gray-200/80 p-4">
+                    <h4 className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1">
+                      <Calendar className="w-3 h-3" /> Deadline
+                    </h4>
+                    <p className="text-sm font-semibold text-gray-900">
+                      {formatDeadlineCountdown(selectedRFQ.deadline).text}
                     </p>
-                  )}
+                    {selectedRFQ.deadline && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        {new Date(selectedRFQ.deadline).toLocaleDateString('en-GB', {
+                          day: '2-digit', month: 'short', year: 'numeric',
+                          hour: '2-digit', minute: '2-digit',
+                        })}
+                      </p>
+                    )}
+                  </section>
+                </div>
+
+                <div className="rounded-xl bg-emerald-50/60 ring-1 ring-emerald-100 p-3 flex items-start gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-xs text-emerald-900 leading-relaxed">
+                    Verified buyer. Your bid is private and shared only with this buyer.
+                  </p>
                 </div>
               </div>
 
-              {/* Created */}
-              <div className="text-xs text-gray-500">
-                Posted {new Date(selectedRFQ.createdAt).toLocaleDateString('en-GB', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </div>
-            </div>
-          )}
-
-          <DialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setSelectedRFQ(null)}
-            >
-              Close
-            </Button>
-            <Button
-              className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
-              onClick={() => {
+              <DialogFooter className="px-6 py-4 bg-gray-50/70 border-t border-gray-100 gap-2 sm:gap-2">
+                <Button variant="outline" onClick={() => setSelectedRFQ(null)} className="border-gray-200">
+                  Close
+                </Button>
+                <Button
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 font-semibold shadow-sm shadow-indigo-600/20"
+                  onClick={() => {
                 if (selectedRFQ) {
                   setBidModalRFQ({
                     id: selectedRFQ.id,
@@ -467,12 +585,15 @@ export default function RFQInbox() {
                   setBidModalOpen(true);
                   setSelectedRFQ(null);
                 }
-              }}
-            >
-              <Zap className="w-4 h-4" />
-              Start Bidding
-            </Button>
-          </DialogFooter>
+                  }}
+                >
+                  <Zap className="w-4 h-4" />
+                  Start Bidding
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
