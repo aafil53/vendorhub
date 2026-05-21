@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Loader2, Check, Upload, ArrowLeft } from 'lucide-react';
+import {
+  Loader2, Check, Upload, ArrowLeft, ShieldCheck, Clock,
+  Building2, Mail, Package, ArrowRight, Sparkles,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -219,62 +222,99 @@ export function BidResponseModal({
   return (
     <Dialog open={open} onOpenChange={(newOpen) => !newOpen && onClose()}>
       <DialogContent className={cn(
-        'overflow-y-auto',
-        step === 'accept' ? 'sm:max-w-lg max-h-[90vh]' : 'sm:max-w-2xl max-h-[90vh]',
+        step === 'accept' ? 'sm:max-w-lg p-0 gap-0 overflow-hidden max-h-[92vh]' :
+          'sm:max-w-2xl max-h-[90vh] overflow-y-auto',
       )}>
-        <DialogHeader>
-          <DialogTitle>
-            {step === 'accept' ? 'Accept RFQ Invitation' : 'Submit Bid'}
-            <p className="text-sm text-gray-500 font-normal mt-1">
-              RFQ-{String(rfq.id).padStart(4, '0')} • {rfq.equipmentName}
-            </p>
-          </DialogTitle>
-        </DialogHeader>
+        {step === 'bid' && (
+          <DialogHeader>
+            <DialogTitle>
+              Submit Bid
+              <p className="text-sm text-gray-500 font-normal mt-1">
+                RFQ-{String(rfq.id).padStart(4, '0')} • {rfq.equipmentName}
+              </p>
+            </DialogTitle>
+          </DialogHeader>
+        )}
 
         {/* ── STEP 1: Accept ── */}
         {step === 'accept' && (
-          <div className="space-y-6">
-            {/* RFQ Details Card */}
-            <div className="p-4 bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-200 rounded-lg space-y-3">
-              <div>
-                <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wide">Equipment</p>
-                <p className="text-lg font-bold text-gray-900 mt-1">{rfq.equipmentName}</p>
+          <div className="flex flex-col max-h-[92vh]">
+            {/* Premium header banner */}
+            <div className="relative px-6 pt-6 pb-5 bg-gradient-to-br from-indigo-50 via-white to-white border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold tracking-wider uppercase">
+                  <Sparkles className="w-3 h-3" /> Invitation
+                </span>
+                <span className="text-[11px] font-bold tracking-wider text-gray-500">
+                  RFQ-{String(rfq.id).padStart(4, '0')}
+                </span>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wide">Buyer</p>
-                  <p className="font-semibold text-gray-900 mt-1">{rfq.clientName}</p>
-                  {rfq.clientEmail && (
-                    <p className="text-xs text-gray-600 mt-0.5">{rfq.clientEmail}</p>
-                  )}
-                </div>
-                {formattedDeadline && (
-                  <div>
-                    <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wide">Deadline</p>
-                    <p className="font-semibold text-gray-900 mt-1">{formattedDeadline}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Instruction */}
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-900">
-                Click <span className="font-semibold">"Accept &amp; Continue"</span> to express your
-                interest in bidding for this RFQ. After accepting, you'll fill in your price,
-                availability, and certification details.
+              <DialogHeader className="mt-3">
+                <DialogTitle className="text-2xl font-bold tracking-tight text-gray-900">
+                  Accept RFQ Invitation
+                </DialogTitle>
+              </DialogHeader>
+              <p className="text-sm text-gray-600 mt-1.5">
+                Confirm interest in this opportunity to unlock the bid form.
               </p>
             </div>
 
-            <DialogFooter className="gap-2">
-              <Button variant="outline" onClick={onClose}>
-                Cancel
+            {/* Scrollable body */}
+            <div className="px-6 py-5 space-y-4 overflow-y-auto">
+              {/* Equipment card */}
+              <section className="rounded-xl ring-1 ring-gray-200/80 p-4">
+                <h4 className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5 flex items-center gap-1">
+                  <Package className="w-3 h-3" /> Equipment
+                </h4>
+                <p className="text-lg font-bold text-gray-900 leading-tight">{rfq.equipmentName}</p>
+              </section>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <section className="rounded-xl ring-1 ring-gray-200/80 p-4">
+                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1">
+                    <Building2 className="w-3 h-3" /> Buyer
+                  </h4>
+                  <p className="text-sm font-semibold text-gray-900 truncate">{rfq.clientName}</p>
+                  {rfq.clientEmail && (
+                    <p className="text-xs text-gray-500 mt-1 flex items-center gap-1 truncate">
+                      <Mail className="w-3 h-3" /> {rfq.clientEmail}
+                    </p>
+                  )}
+                </section>
+                <section className="rounded-xl ring-1 ring-gray-200/80 p-4">
+                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> Deadline
+                  </h4>
+                  <p className="text-sm font-semibold text-gray-900">
+                    {formattedDeadline ?? 'No deadline'}
+                  </p>
+                </section>
+              </div>
+
+              {/* Trust */}
+              <div className="rounded-xl bg-emerald-50/60 ring-1 ring-emerald-100 p-3.5 flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-emerald-900">Your bid stays private</p>
+                  <p className="text-xs text-emerald-800/80 mt-0.5 leading-relaxed">
+                    Pricing and certifications are visible only to this buyer. No commitment yet — you'll
+                    review details before submitting.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Sticky footer */}
+            <DialogFooter className="px-6 py-4 bg-gray-50/70 border-t border-gray-100 gap-2 sm:gap-2">
+              <Button variant="outline" onClick={onClose} className="border-gray-200">
+                Not now
               </Button>
               <Button
                 onClick={handleAccept}
-                className="bg-green-600 hover:bg-green-700 text-white gap-2"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-semibold shadow-sm shadow-emerald-600/20"
               >
                 Accept &amp; Continue
+                <ArrowRight className="w-3.5 h-3.5" />
               </Button>
             </DialogFooter>
           </div>
