@@ -84,7 +84,7 @@ router.patch('/:id/complete', authMiddleware, requireRole(['client']), async (re
 
     const history = Array.isArray(order.history) ? order.history : [];
     history.push({ status: 'completed', date: new Date(), note: 'Marked complete by client' });
-    await order.update({ status: 'completed', history });
+    await order.update({ status: 'completed', contractStage: 'contract_closed', history });
 
     const equipmentName = order.bid?.rfq?.equipment?.name || 'Equipment';
     const poNumber = order.poDetails?.poNumber || `PO-${order.id}`;
@@ -190,5 +190,96 @@ router.get('/history', authMiddleware, async (req, res) => {
     res.status(500).json({ error: 'Server error' });
   }
 });
+
+// ─── PATCH /api/orders/:id/advance-stage (client only) ─────────────────────────
+router.patch('/:id/advance-stage', authMiddleware, requireRole(['client']), async (req, res) => {
+  try {
+    const orderId = parseInt(req.params.id);
+    const order = await Order.findByPk(orderId);
+
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (order.clientId !== req.user.id) return res.status(403).json({ error: 'Unauthorized' });
+    if (order.status === 'cancelled') return res.status(400).json({ error: 'Cannot advance a cancelled order' });
+    if (order.status === 'completed') return res.status(400).json({ error: 'Contract already closed' });
+
+    const next = nextStage(order.contractStage || 'awarded');
+    if (!next) return res.status(400).json({ error: 'Already at final stage' });
+
+    const isClosing = next === 'contract_closed';
+
+    await order.update({
+      contractStage: next,
+      status: isClosing ? 'completed' : order.status,
+    });
+
+    res.json({ ok: true, orderId, contractStage: next, message: `Stage advanced to ${next.replace(/_/g, ' ')}` });
+  } catch (err) {
+    console.error('[orders] advance-stage error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ─── PATCH /api/orders/:id/release-payment (client only) ───────────────────────
+router.patch('/:id/release-payment', authMiddleware, requireRole(['client']), async (req, res) => {
+  try {
+    const orderId = parseInt(req.params.id);
+    const order = await Order.findByPk(orderId, {
+      include: [
+        {
+          model: Bid, as: 'bid',
+          include: [{ model: RFQ, as: 'rfq' }],
+        },
+      ],
+    });
+
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (order.clientId !== req.user.id) return res.status(403).json({ error: 'Unauthorized' });
+
+    // Check if order has an invoice (simplified — you may need to join with Invoice model)
+    // For now, we'll assume if you're calling this route, the invoice exists
+    const UNLOCK_STAGES = ['finance_approved', 'payment_released', 'contract_closed'];
+    if (!UNLOCK_STAGES.includes(order.contractStage)) {
+      return res.status(400).json({
+        error: `Payment locked. Current stage: ${order.contractStage}. Must reach finance_approved first.`,
+      });
+    }
+
+    await order.update({ contractStage: 'payment_released' });
+
+    const io = getIo();
+    if (io) {
+      io.to(`user:${order.vendorId}`).emit('payment:released', {
+        orderId,
+        message: `Payment released for order ${orderId}`,
+      });
+    }
+
+    res.json({ ok: true, orderId, contractStage: 'payment_released', message: 'Payment released successfully' });
+  } catch (err) {
+    console.error('[orders] release-payment error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ─── Contract stage sequence ──────────────────────────────────────────────────
+
+const CONTRACT_STAGES = [
+  'awarded',
+  'contract_generated',
+  'vendor_accepted',
+  'work_in_progress',
+  'deliverables_submitted',
+  'client_approved',
+  'invoice_submitted',
+  'finance_approved',
+  'payment_released',
+  'contract_closed',
+];
+
+function nextStage(current) {
+  const idx = CONTRACT_STAGES.indexOf(current);
+  if (idx === -1 || idx === CONTRACT_STAGES.length - 1) return null;
+  return CONTRACT_STAGES[idx + 1];
+}
 
 module.exports = router;
